@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLFFY Mobile HW: Dead Memories (B2)</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Rock+Salt&family=Special+Elite&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        asylum: {
+                            bg: '#0a0a0a',
+                            panel: '#171717',
+                            border: '#262626',
+                            bone: '#e5e5e5',
+                            rust: '#8a1c1c',
+                            wrong: '#ef4444'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        frantic: ['"Rock Salt"', 'cursive'],
+                        industrial: ['"Special Elite"', 'monospace'],
+                        mono: ['"Share Tech Mono"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            background-image: radial-gradient(circle at 50% 0%, #171717 0%, #0a0a0a 70%);
+            color: #e5e5e5;
+            font-family: 'Outfit', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; padding: 0; user-select: none;
+        }
+
+        .mobile-wrapper {
+            width: 100%; max-width: 430px; height: 100vh; max-height: 100vh;
+            background-color: #0a0a0a; position: relative; overflow-x: hidden; overflow-y: auto; scroll-behavior: smooth;
+        }
+        @media (min-width: 640px) {
+            .mobile-wrapper {
+                height: 90vh; border-radius: 4px; border: 1px solid #262626;
+                box-shadow: 0 25px 50px -12px rgba(138, 28, 28, 0.2), inset 0 0 0 2px #171717;
+            }
+        }
+        .mobile-wrapper::-webkit-scrollbar { width: 4px; }
+        .mobile-wrapper::-webkit-scrollbar-track { background: transparent; }
+        .mobile-wrapper::-webkit-scrollbar-thumb { background: #8a1c1c; border-radius: 10px; }
+
+        .question-card { background-color: rgba(23, 23, 23, 0.8); border: 1px solid #262626; backdrop-filter: blur(8px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .question-card.active { border-color: #e5e5e5; box-shadow: 0 0 15px rgba(229, 229, 229, 0.1); }
+
+        .option-btn { transition: all 0.2s; border-left: 4px solid transparent; background-color: #0a0a0a; border: 1px solid #262626;}
+        .option-btn:hover:not(:disabled) { background: rgba(229, 229, 229, 0.05); border-color: #e5e5e5; transform: translateX(4px); }
+        .option-btn.correct { background-color: #e5e5e5 !important; color: #0a0a0a !important; border-color: #e5e5e5 !important; font-weight: bold; box-shadow: 0 0 15px rgba(229,229,229,0.4); }
+        .option-btn.wrong { background-color: #ef4444 !important; color: white !important; border-color: #ef4444 !important; font-weight: bold; box-shadow: 0 0 15px rgba(239,68,68,0.4); }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+        .shake { animation: shake 0.4s both; border-color: #ef4444 !important; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(3px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-5px, 0, 0); } 40%, 60% { transform: translate3d(5px, 0, 0); } }
+
+        .progress-point { transition: all 0.3s; }
+        .progress-point.filled { background-color: #e5e5e5; box-shadow: 0 0 8px #e5e5e5; }
+
+        .confetti { position: absolute; width: 6px; height: 12px; opacity: 0; z-index: 100; box-shadow: 0 0 5px currentColor;}
+        @keyframes fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+        .vinyl-spin { animation: spin 5s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-wrapper" id="app-container">
+        
+        <header class="sticky top-0 z-50 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-asylum-border px-6 pt-5 pb-3 shadow-md">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h1 class="font-industrial font-bold text-asylum-bone tracking-widest text-xl uppercase">WOLFFY <span class="text-asylum-rust">B2</span></h1>
+                    <p class="font-mono text-[10px] text-gray-500 uppercase tracking-widest font-bold">HW TAPE • SLIPKNOT</p>
+                </div>
+                <div class="text-right bg-asylum-panel px-3 py-1 rounded border border-asylum-border">
+                    <span id="score-counter" class="font-mono text-xs font-bold text-asylum-bone tracking-widest">0/15 HITS</span>
+                </div>
+            </div>
+            <div class="flex justify-between gap-1 mb-1" id="progress-container"></div>
+        </header>
+
+        <main class="p-4 pb-32 space-y-6">
+            
+            <div class="bg-asylum-panel p-5 rounded border border-asylum-border relative overflow-hidden flex flex-col items-center text-center shadow-[0_10px_20px_rgba(0,0,0,0.5)]">
+                <div class="absolute w-32 h-32 bg-asylum-rust/20 rounded-full blur-2xl top-0 left-0"></div>
+                <div class="w-24 h-24 rounded-full border-4 border-[#262626] border-t-asylum-rust animate-spin mb-4 shadow-[0_0_15px_rgba(138,28,28,0.4)] flex items-center justify-center z-10">
+                    <div class="w-20 h-20 rounded-full overflow-hidden vinyl-spin border border-black bg-[#0a0a0a] flex items-center justify-center relative">
+                        <img src="https://i.scdn.co/image/ab67616d0000b273ab3905dc81892ec0de89e091" class="absolute inset-0 w-full h-full object-cover opacity-70 grayscale filter contrast-125">
+                        <div class="w-4 h-4 bg-black rounded-full z-20 border border-white/10"></div>
+                    </div>
+                </div>
+                <div class="w-full bg-[#0a0a0a] mt-2 p-3 text-center border border-asylum-border rounded z-10">
+                    <h2 class="font-industrial font-bold text-white text-xl uppercase tracking-widest">The Diagnosis Quiz</h2>
+                    <p class="font-mono text-[10px] font-bold text-gray-500 mt-1 uppercase tracking-widest">Mixed Conditionals</p>
+                </div>
+            </div>
+
+            <div id="quiz-container" class="space-y-6 relative z-10"></div>
+        </main>
+
+        <div class="sticky bottom-0 left-0 w-full bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a] to-transparent pt-12 pb-6 px-6 z-50">
+            <button id="submit-btn" onclick="checkAllAndSubmit()" class="w-full bg-asylum-rust border border-asylum-rust text-asylum-bone font-industrial font-bold text-lg tracking-widest uppercase py-4 rounded shadow-[0_0_15px_rgba(138,28,28,0.4)] transition-all active:scale-95 flex items-center justify-center gap-3 hover:bg-asylum-bone hover:text-[#0a0a0a]">
+                <i class="fa-solid fa-file-medical"></i>
+                EXHUME THE PAST
+            </button>
+        </div>
+
+        <div id="success-overlay" class="fixed inset-0 bg-[#0a0a0a]/95 backdrop-blur-sm z-[100] flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 hidden">
+            <div class="w-24 h-24 bg-asylum-panel border-2 border-asylum-bone rounded-full flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(229,229,229,0.4)] transform scale-50 transition-transform duration-500" id="success-badge">
+                <i class="fa-solid fa-check text-5xl text-asylum-bone"></i>
+            </div>
+            <h1 class="font-industrial font-bold text-4xl text-asylum-bone mb-2 text-center tracking-widest">BRUTAL</h1>
+            <div class="bg-asylum-panel border border-asylum-bone px-8 py-2 rounded mb-6 mt-4 shadow-[0_0_15px_rgba(229,229,229,0.2)]">
+                <div class="font-mono text-asylum-bone text-xl font-bold tracking-widest" id="final-score">SCORE: 15/15</div>
+            </div>
+            <p class="font-sans text-gray-400 text-sm mb-10 text-center max-w-[280px]">You mastered Mixed Conditionals. The dead memories are buried.</p>
+            <button onclick="location.reload()" class="bg-asylum-bone text-black font-sans font-bold px-10 py-4 rounded uppercase text-lg tracking-widest hover:bg-white transition-colors shadow-[0_0_15px_rgba(229,229,229,0.2)]">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "1. 'If you ______ my trust, I wouldn't be angry now.'", a: ["didn't break", "hadn't broken", "haven't broken"], c: 1 },
+            { q: "2. To hold a 'grudge' means to...", a: ["Forgive someone easily", "Hold a physical object", "Keep a feeling of resentment"], c: 2 },
+            { q: "3. Mixed Conditionals connect a past action to...", a: ["A future plan", "A past regret", "A present result or state"], c: 2 },
+            { q: "4. 'If I had left sooner, I ______ safe today.'", a: ["would be", "would have been", "will be"], c: 0 },
+            { q: "5. What does 'deceit' mean?", a: ["Telling the truth", "Concealing or misrepresenting the truth", "A feeling of joy"], c: 1 },
+            { q: "6. 'I wouldn't feel so numb if you ______ me the truth.'", a: ["told", "had told", "would tell"], c: 1 },
+            { q: "7. In relationships, to 'smother' someone means...", a: ["To give them space", "To overwhelm them with toxic control", "To support their dreams"], c: 1 },
+            { q: "8. 'If she wasn't so naive, she ______ him.'", a: ["wouldn't have trusted", "wouldn't trust", "didn't trust"], c: 0 },
+            { q: "9. To say a memory 'haunts' you means...", a: ["It makes you laugh", "It persistently disturbs your mind", "It is completely forgotten"], c: 1 },
+            { q: "10. 'If they had talked, they ______ enemies right now.'", a: ["wouldn't have been", "won't be", "wouldn't be"], c: 2 },
+            { q: "11. 'Dead memories' in this context refer to...", a: ["Things you can't remember", "Painful memories that still affect you", "Happy childhood times"], c: 1 },
+            { q: "12. 'If I ______ a different choice, my life would be different.'", a: ["made", "make", "had made"], c: 2 },
+            { q: "13. What is the core emotion behind holding a grudge?", a: ["Joy", "Indifference", "Anger and Resentment"], c: 2 },
+            { q: "14. 'We would be happy today if you ______.'", a: ["stayed", "had stayed", "would stay"], c: 1 },
+            { q: "15. Spoken word rhythm in Slipknot songs is used to convey...", a: ["Excitement and happiness", "Cold anger or numb despair", "A romantic feeling"], c: 1 }
+        ];
+
+        let userAnswers = Array(15).fill(null);
+        let solvedCount = 0;
+
+        function initQuiz() {
+            const container = document.getElementById('quiz-container');
+            const progress = document.getElementById('progress-container');
+            
+            quizData.forEach((item, idx) => {
+                const dot = document.createElement('div');
+                dot.className = `h-1 flex-1 bg-asylum-bone/20 rounded-full progress-point dot-${idx}`;
+                progress.appendChild(dot);
+
+                const card = document.createElement('div');
+                card.className = `question-card rounded p-5 shadow-lg q-card-${idx}`;
+                card.innerHTML = `
+                    <p class="font-sans text-lg font-bold mb-4 tracking-wide text-asylum-bone leading-snug">${item.q}</p>
+                    <div class="grid grid-cols-1 gap-2 font-sans tracking-wider text-sm">
+                        ${item.a.map((opt, oIdx) => `
+                            <button class="option-btn border border-asylum-border text-gray-400 py-4 px-4 rounded text-left flex items-center justify-between group btn-${idx}-${oIdx}" onclick="answer(${idx}, ${oIdx})">
+                                <span class="font-bold">${opt}</span>
+                                <div class="w-4 h-4 rounded-sm border border-asylum-border group-hover:border-asylum-bone transition-colors flex items-center justify-center text-[10px]"></div>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function answer(qIdx, oIdx) {
+            if (userAnswers[qIdx] !== null) return;
+
+            const correct = quizData[qIdx].c;
+            const btn = document.querySelector(`.btn-${qIdx}-${oIdx}`);
+            const card = document.querySelector(`.q-card-${qIdx}`);
+            const dot = document.querySelector(`.dot-${qIdx}`);
+            const allBtnsInCard = card.querySelectorAll('.option-btn');
+
+            allBtnsInCard.forEach(b => b.disabled = true);
+
+            if (oIdx === correct) {
+                btn.classList.add('correct');
+                btn.classList.remove('text-gray-400', 'bg-[#0a0a0a]');
+                btn.querySelector('div').innerHTML = '<i class="fa-solid fa-check"></i>';
+                btn.querySelector('div').className = 'w-4 h-4 flex items-center justify-center text-[10px] border-none text-[#0a0a0a]';
+                userAnswers[qIdx] = true;
+            } else {
+                btn.classList.add('wrong');
+                btn.classList.remove('text-gray-400', 'bg-[#0a0a0a]');
+                btn.querySelector('div').innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                btn.querySelector('div').className = 'w-4 h-4 flex items-center justify-center text-[10px] border-none text-white';
+                
+                const correctBtn = document.querySelector(`.btn-${qIdx}-${correct}`);
+                correctBtn.classList.add('correct');
+                correctBtn.classList.remove('text-gray-400', 'bg-[#0a0a0a]');
+                correctBtn.querySelector('div').innerHTML = '<i class="fa-solid fa-check"></i>';
+                correctBtn.querySelector('div').className = 'w-4 h-4 flex items-center justify-center text-[10px] border-none text-[#0a0a0a]';
+                
+                card.classList.add('shake');
+                userAnswers[qIdx] = false;
+            }
+
+            dot.classList.add('filled');
+            solvedCount++;
+            updateHeader();
+        }
+
+        function updateHeader() {
+            const scoreLabel = document.getElementById('score-counter');
+            scoreLabel.innerText = `${solvedCount}/15 HITS`;
+            
+            scoreLabel.classList.add('text-asylum-rust');
+            scoreLabel.classList.remove('text-asylum-bone');
+            setTimeout(() => {
+                scoreLabel.classList.remove('text-asylum-rust');
+                scoreLabel.classList.add('text-asylum-bone');
+            }, 300);
+        }
+
+        function checkAllAndSubmit() {
+            if (solvedCount < 15) {
+                const btn = document.getElementById('submit-btn');
+                btn.classList.add('shake', 'bg-asylum-wrong', 'text-white', 'border-asylum-wrong');
+                btn.classList.remove('bg-asylum-rust', 'border-asylum-rust');
+                btn.innerHTML = "INCOMPLETE DATA!";
+                setTimeout(() => {
+                    btn.classList.remove('shake', 'bg-asylum-wrong', 'text-white', 'border-asylum-wrong');
+                    btn.classList.add('bg-asylum-rust', 'border-asylum-rust');
+                    btn.innerHTML = `<i class="fa-solid fa-file-medical"></i> EXHUME THE PAST`;
+                }, 1500);
+                return;
+            }
+
+            const finalCorrect = userAnswers.filter(a => a === true).length;
+            const overlay = document.getElementById('success-overlay');
+            const badge = document.getElementById('success-badge');
+            
+            document.getElementById('final-score').innerText = `SCORE: ${finalCorrect} / 15`;
+            
+            overlay.style.display = 'flex';
+            void overlay.offsetWidth;
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            
+            setTimeout(() => {
+                badge.classList.remove('scale-50');
+                badge.classList.add('scale-100');
+                shootConfetti();
+            }, 100);
+        }
+
+        function shootConfetti() {
+            const container = document.getElementById('app-container');
+            const colors = ['#e5e5e5', '#8a1c1c', '#262626'];
+            for(let i=0; i<60; i++) {
+                let c = document.createElement('div');
+                c.className = 'confetti rounded-sm';
+                c.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                c.style.left = Math.random() * 100 + '%';
+                c.style.animation = `fall ${Math.random()*2+2}s linear forwards`;
+                c.style.animationDelay = Math.random()*0.5+'s';
+                container.appendChild(c);
+                setTimeout(() => c.remove(), 4000);
+            }
+        }
+
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
